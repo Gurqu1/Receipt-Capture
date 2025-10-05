@@ -1,6 +1,8 @@
 import { CameraView, CameraType, useCameraPermissions} from 'expo-camera';
 import { useState, useRef} from 'react';
 import { Button, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import { fetch } from 'expo/fetch';
+import { File, Paths } from 'expo-file-system'
 
 export default function App() {
   const [facing, setFacing] = useState<CameraType>('back');
@@ -17,10 +19,14 @@ export default function App() {
     if(cameraRef.current){
       const photo = await cameraRef.current.takePictureAsync({
         quality: 1,
-        base64: false,
+        base64: true,
       });
       setImage(photo.uri);
       console.log(photo.uri);
+      const image = new File(photo.uri);
+      const formData = new FormData();
+      formData.append('image', image);
+      await sendImageToServer(formData);
     }
   }
 
@@ -36,6 +42,23 @@ export default function App() {
 
   function toggleCameraFacing() {
     setFacing(current => (current === 'back' ? 'front' : 'back'));
+  }
+
+//TODO: add url of python server
+  async function sendImageToServer(formData){
+    try{
+      const response = await fetch('some url', {
+        method: 'POST',
+        headers: {
+          'Accept': 'applicaiton/json',
+        },
+        body: formData
+      });
+      const data = response.json();
+      console.log(data);
+    } catch(error){
+      console.log("Error: ", error);
+    }
   }
 
   return (
